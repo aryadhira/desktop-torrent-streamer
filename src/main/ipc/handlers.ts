@@ -94,6 +94,6 @@ export function registerIpcHandlers(): void {
 }
 
 function parseInfoHash(magnet: string): string {
-  const match = magnet.match(/xt=urn:btih:([a-zA-Z0-9]+)/);
+  const match = magnet.match(/xt=urn:btih:([a-zA-Z0-9]+)/i);
   return match ? match[1].toLowerCase() : '';
 }

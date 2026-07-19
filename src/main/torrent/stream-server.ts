@@ -39,12 +39,12 @@ function contentTypeForFile(fileName: string): string {
   return MIME_TYPES[ext] ?? 'application/octet-stream';
 }
 
-function getTorrentById(infoHash: string): Torrent | undefined {
+async function getTorrentById(infoHash: string): Promise<Torrent | null> {
   return getEngine().getClient().get(infoHash);
 }
 
 export async function createStreamServer(infoHash: string): Promise<StreamServer> {
-  const torrent = getTorrentById(infoHash);
+  const torrent = await getTorrentById(infoHash);
   if (!torrent) {
     throw new Error(`Torrent not found: ${infoHash}`);
   }

@@ -57,7 +57,7 @@ export type PayloadMap = {
 // Return types for invoke
 export type ReturnMap = {
   [IPC.ytsList]:        Movie[];
-  [IPC.ytsDetail]:      MovieDetail;
+  [IPC.ytsDetail]:      MovieDetail | null;
   [IPC.torrentAdd]:     AddTorrentResult;
   [IPC.torrentRemove]:  void;
   [IPC.torrentPause]:   void;

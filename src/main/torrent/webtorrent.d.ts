@@ -44,8 +44,8 @@ declare module 'webtorrent' {
     maxConns: number;
     add(magnet: string, opts: { path: string }, cb: (torrent: Torrent) => void): void;
     add(magnet: string, opts: { path: string }): void;
-    remove(infoHash: string, opts: { destroyStore?: boolean }, cb: () => void): void;
-    get(infoHash: string): Torrent | undefined;
+    remove(infoHash: string, opts: { destroyStore?: boolean }, cb: () => void): Promise<void>;
+    get(infoHash: string): Promise<Torrent | null>;
     destroy(cb: () => void): void;
     on(event: string, listener: (...args: any[]) => void): this;
     once(event: string, listener: (...args: any[]) => void): this;

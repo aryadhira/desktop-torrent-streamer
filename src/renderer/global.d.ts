@@ -5,7 +5,7 @@ declare global {
   interface Window {
     api: {
       ytsList: (params?: ListParams) => Promise<Movie[]>;
-      ytsDetail: (id: number) => Promise<MovieDetail> | null;
+      ytsDetail: (id: number) => Promise<MovieDetail | null>;
       torrentAdd: (magnet: string, title: string) => Promise<AddTorrentResult>;
       torrentRemove: (infoHash: string, deleteFiles?: boolean) => Promise<void>;
       torrentPause: (infoHash: string) => Promise<void>;

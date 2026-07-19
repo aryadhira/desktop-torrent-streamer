@@ -54,7 +54,8 @@ export class TorrentSearchSource implements ITorrentSource {
     // For detail, we need to search by the ID (which could be info_hash or imdb)
     const searchTerm = typeof id === 'string' ? id : String(id);
     const results = await this.search(searchTerm, 'year');
-    return results[0] ?? null;
+    const movie = results[0];
+    return movie ? { ...movie, cast: [], similar_movies: [] } : null;
   }
 
   async search(query: string, sortBy: ListParams['sort_by'] = 'year'): Promise<Movie[]> {
@@ -151,9 +152,15 @@ export class TorrentSearchSource implements ITorrentSource {
 
   private convertToMovies(results: PirateBayResult[]): Movie[] {
     return results
-      .filter((r) => r.info_hash && r.name)
+      .filter((r) => r.info_hash && r.name && !this.isEmptyResultSentinel(r))
       .map((r) => this.convertResultToMovie(r))
       .filter((m): m is Movie => m !== null);
+  }
+
+  // apibay.org returns a sentinel record instead of an empty array when a
+  // query has no matches: id "0", name "No results returned", all-zero hash.
+  private isEmptyResultSentinel(r: PirateBayResult): boolean {
+    return r.id === '0' || /^0+$/.test(r.info_hash);
   }
 
   private convertResultToMovie(result: PirateBayResult): Movie | null {

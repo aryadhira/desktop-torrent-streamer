@@ -50,17 +50,24 @@ export class TorrentEngine extends EventEmitter {
 
   add(magnetURI: string, savePath: string, title: string): Promise<Torrent> {
     return new Promise((resolve, reject) => {
-      if (this.active.has(this.extractInfoHash(magnetURI))) {
-        const existing = this.active.get(this.extractInfoHash(magnetURI))!;
+      const infoHash = this.extractInfoHash(magnetURI);
+
+      if (this.active.has(infoHash)) {
+        const existing = this.active.get(infoHash)!;
         return resolve(existing.torrent);
       }
 
+      const timeout = setTimeout(() => {
+        reject(new Error(`Torrent add timed out after 30s for hash: ${infoHash || 'unknown'}`));
+      }, 30_000);
+
       this.client.add(magnetURI, { path: savePath }, (torrent: Torrent) => {
-        const infoHash = torrent.infoHash;
+        clearTimeout(timeout);
+        const hash = torrent.infoHash;
         const mainFile = this.pickLargestFile(torrent);
-        this.active.set(infoHash, {
+        this.active.set(hash, {
           torrent,
-          infoHash,
+          infoHash: hash,
           title,
           savePath,
           status: 'downloading',
@@ -69,11 +76,12 @@ export class TorrentEngine extends EventEmitter {
           mainFileName: mainFile?.name ?? title,
         });
         this.startProgressTimer();
-        this.emit('added', infoHash);
+        this.emit('added', hash);
         resolve(torrent);
       });
 
       const onError = (err: Error) => {
+        clearTimeout(timeout);
         this.client.removeListener('error', onError);
         reject(err);
       };
@@ -82,7 +90,7 @@ export class TorrentEngine extends EventEmitter {
   }
 
   remove(infoHash: string, deleteFiles = false): Promise<void> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const active = this.active.get(infoHash);
       if (active) {
         active.currentWindow = [];
@@ -91,7 +99,7 @@ export class TorrentEngine extends EventEmitter {
       this.client.remove(infoHash, { destroyStore: deleteFiles }, () => {
         if (this.active.size === 0) this.stopProgressTimer();
         resolve();
-      });
+      }).catch(reject);
     });
   }
 
@@ -196,7 +204,7 @@ export class TorrentEngine extends EventEmitter {
   }
 
   private extractInfoHash(magnet: string): string {
-    const match = magnet.match(/xt=urn:btih:([a-zA-Z0-9]+)/);
+    const match = magnet.match(/xt=urn:btih:([a-zA-Z0-9]+)/i);
     return match ? match[1].toLowerCase() : '';
   }
 }
