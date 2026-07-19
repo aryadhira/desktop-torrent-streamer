@@ -14,7 +14,7 @@ const SORT_OPTIONS: { label: string; value: string }[] = [
   { label: 'Title', value: 'title' },
 ];
 
-const GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Drama', 'Horror', 'Romance', 'Sci-Fi', 'Thriller', 'Documentary'];
+const GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Drama', 'Horror', 'Romance', 'Sci-Fi', 'Thriller', 'Documentary', 'Porn'];
 
 const getMaxSeeds = (movie: Movie) => 
   movie.torrents.length > 0 ? Math.max(...movie.torrents.map(t => t.seeds)) : 0;
@@ -34,6 +34,7 @@ export default function Home() {
   const [sortBy, setSortBy] = useState('seeds_desc');
   const [genre, setGenre] = useState<string>('');
   const [source, setSource] = useState<'auto' | 'yts' | 'torrent-search' | 'cache'>('auto');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const apiSortBy = useMemo(() => {
     if (sortBy === 'seeds_desc' || sortBy === 'peers_desc') {
@@ -88,18 +89,38 @@ export default function Home() {
         </select>
       </div>
 
-      {/* Source picker */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-        {SOURCE_OPTIONS.map((s) => (
+      {/* Source picker + view toggle */}
+      <div style={{ display: 'flex', gap: 20, marginBottom: 20, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {SOURCE_OPTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`btn ${source === s.id ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setSource(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
           <button
-            key={s.id}
             type="button"
-            className={`btn ${source === s.id ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setSource(s.id)}
+            className={`btn ${viewMode === 'grid' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setViewMode('grid')}
+            aria-label="Grid view"
           >
-            {s.label}
+            ▦ Grid
           </button>
-        ))}
+          <button
+            type="button"
+            className={`btn ${viewMode === 'list' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setViewMode('list')}
+            aria-label="List view"
+          >
+            ☰ List
+          </button>
+        </div>
       </div>
 
       {/* Content */}
@@ -108,14 +129,14 @@ export default function Home() {
 
       {!isLoading && sortedMovies.length === 0 && <p>No movies found.</p>}
 
-      {sortedMovies.length > 0 && (
-        <div className="grid grid-cols-4">
+      {sortedMovies.length > 0 && viewMode === 'grid' && (
+        <div className="movie-grid">
           {sortedMovies.map((m: Movie) => (
             <Link key={m.id} to={`/detail/${m.id}`} state={{ movie: m }}>
               <div className="card movie-card">
                 <img
                   className="movie-poster"
-                  src={m.medium_cover_image}
+                  src={m.medium_cover_image || PLACEHOLDER_POSTER}
                   alt={m.title}
                   loading="lazy"
                   onError={(e) => { e.currentTarget.src = PLACEHOLDER_POSTER; }}
@@ -129,6 +150,26 @@ export default function Home() {
                       <span className="badge">{getMaxSeeds(m)} seeds</span>
                     )}
                   </div>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {sortedMovies.length > 0 && viewMode === 'list' && (
+        <div className="movie-list">
+          {sortedMovies.map((m: Movie) => (
+            <Link key={m.id} to={`/detail/${m.id}`} state={{ movie: m }}>
+              <div className="card movie-list-item">
+                <div className="movie-list-title">{m.title}</div>
+                <div className="movie-list-meta">
+                  <span className="badge">{m.year}</span>
+                  <span className="badge">{m.rating > 0 ? `${m.rating}/10` : ''}</span>
+                  {m.genres.length > 0 && <span className="movie-list-genres">{m.genres.join(', ')}</span>}
+                  {m.torrents.length > 0 && (
+                    <span className="badge">{getMaxSeeds(m)} seeds</span>
+                  )}
                 </div>
               </div>
             </Link>

@@ -26,6 +26,7 @@ export default function Downloads() {
       {list.length === 0 ? (
         <p>No active downloads. Browse movies to start streaming.</p>
       ) : (
+        <div className="table-scroll">
         <table className="downloads-table">
           <thead>
             <tr>
@@ -70,6 +71,7 @@ export default function Downloads() {
             })}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

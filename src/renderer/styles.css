@@ -66,23 +66,40 @@ p { color: var(--muted); }
 
 /* Cards & Grid */
 .grid { display: grid; gap: 20px; }
-.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 1100px) { .grid-cols-4 { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 850px) { .grid-cols-4, .grid-cols-3 { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 550px) { .grid-cols-4, .grid-cols-3, .grid-cols-2 { grid-template-columns: 1fr; } }
+
+/* Fluid card grid: column count follows available width (accounts for the
+   sidebar eating into the viewport) instead of fixed viewport breakpoints. */
+.movie-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-content: start;
+}
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
 .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 
 /* Movie Card */
-.movie-card { cursor: pointer; }
-.movie-poster { aspect-ratio: 2/3; object-fit: cover; background: var(--border); }
+.movie-card { cursor: pointer; height: 100%; display: flex; flex-direction: column; }
+.movie-poster { width: 100%; aspect-ratio: 2/3; object-fit: cover; background: var(--border); }
 .movie-info { padding: 12px; }
 .movie-title { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.movie-meta { display: flex; gap: 8px; margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+.movie-meta { display: flex; gap: 8px; margin-top: 6px; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; }
 .badge { padding: 2px 6px; border-radius: 4px; background: var(--bg); font-weight: 600; }
+
+/* Movie list (text-only, no poster) */
+.movie-list { display: flex; flex-direction: column; gap: 8px; }
+.movie-list-item {
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 12px 16px;
+}
+.movie-list-title { font-weight: 600; font-size: 0.95rem; }
+.movie-list-meta { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
+.movie-list-genres { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+@media (max-width: 700px) {
+  .movie-list-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
 
 /* Forms & Inputs */
 .input { width: 100%; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 1rem; }
@@ -94,7 +111,8 @@ p { color: var(--muted); }
 .player-wrap video { width: 100%; height: 100%; }
 
 /* Downloads list */
-.downloads-table { width: 100%; border-collapse: collapse; }
+.table-scroll { width: 100%; overflow-x: auto; }
+.downloads-table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .downloads-table th, .downloads-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
 .downloads-table th { color: var(--muted); font-weight: 500; }
 .downloads-table tr:hover td { background: var(--card); }
@@ -116,3 +134,24 @@ p { color: var(--muted); }
 /* Loader */
 .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 40px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Detail page */
+.detail-layout { display: grid; grid-template-columns: 300px 1fr; gap: 32px; max-width: 1200px; }
+.detail-poster { width: 100%; border-radius: var(--radius); aspect-ratio: 2/3; object-fit: cover; background: var(--border); }
+@media (max-width: 700px) {
+  .detail-layout { grid-template-columns: 1fr; gap: 20px; }
+  .detail-poster { max-width: 240px; margin: 0 auto; }
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .content { padding: 20px; }
+}
+@media (max-width: 700px) {
+  .app { flex-direction: column; height: auto; min-height: 100%; }
+  .sidebar { width: 100%; flex-direction: row; align-items: center; padding: 12px 16px; gap: 16px; overflow-x: auto; }
+  .sidebar ul { flex-direction: row; gap: 4px; }
+  .sidebar li a { padding: 8px 10px; white-space: nowrap; }
+  .content { padding: 16px; }
+  .movie-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+}

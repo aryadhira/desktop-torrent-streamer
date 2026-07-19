@@ -44,11 +44,11 @@ export default function Detail() {
   if (!movie) return <p>Movie not found.</p>;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 32, maxWidth: 1200 }}>
+    <div className="detail-layout">
       <img
+        className="detail-poster"
         src={movie.large_cover_image || PLACEHOLDER_POSTER}
         alt={movie.title}
-        style={{ borderRadius: 'var(--radius)', aspectRatio: '2/3', objectFit: 'cover', background: 'var(--border)' }}
         onError={(e) => { e.currentTarget.src = PLACEHOLDER_POSTER; }}
       />
 
