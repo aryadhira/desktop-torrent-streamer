@@ -14,8 +14,8 @@ export default function App() {
   return (
     <div className="app">
       {!isPlayer && (
-        <nav className="sidebar">
-          <div className="sidebar-brand">TorrentStream</div>
+        <nav className="navbar">
+          <div className="navbar-brand">TorrentStream</div>
           <ul>
             <li className={location.pathname === '/' ? 'active' : ''}>
               <Link to="/">Home</Link>

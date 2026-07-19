@@ -14,6 +14,14 @@ const POSTER_LOOKUP_CONCURRENCY = 4;
 const CATEGORY_HD_MOVIES = '207';
 const CATEGORY_HD_TV = '208';
 
+// apibay has no real movie-genre taxonomy (Action/Comedy/...), only broad
+// content-type categories. Only genres with a genuine apibay category go
+// here; everything else falls back to a best-effort keyword match against
+// the free-text search (see `list()`).
+const GENRE_CATEGORY_MAP: Record<string, string> = {
+  Porn: '501', // "Movies (XXX)"
+};
+
 interface PirateBayResult {
   id: string;
   name: string;
@@ -54,8 +62,18 @@ export class TorrentSearchSource implements ITorrentSource {
   }
 
   async list(params: ListParams = {}): Promise<Movie[]> {
-    const query = params.query_term ?? '';
-    return this.search(query, params.sort_by);
+    const rawQuery = (params.query_term ?? '').trim();
+    const genre = params.genre?.trim();
+    const category = genre ? GENRE_CATEGORY_MAP[genre] : undefined;
+    // Genres with no apibay category equivalent are folded into the
+    // free-text query as a best-effort keyword match.
+    const effectiveQuery = genre && !category ? [rawQuery, genre].filter(Boolean).join(' ') : rawQuery;
+
+    if (!effectiveQuery && !category) {
+      return this.getPopularMovies();
+    }
+
+    return this.fetchByQuery(effectiveQuery, params.sort_by, category);
   }
 
   async detail(id: number | string): Promise<MovieDetail | null> {
@@ -71,10 +89,18 @@ export class TorrentSearchSource implements ITorrentSource {
       // Return popular movies when no query
       return this.getPopularMovies();
     }
+    return this.fetchByQuery(query.trim(), sortBy);
+  }
 
+  private async fetchByQuery(query: string, sortBy: ListParams['sort_by'] = 'year', category?: string): Promise<Movie[]> {
     const startTime = Date.now();
     try {
-      const url = `${PIRATE_BAY_API}/q.php?q=${encodeURIComponent(query)}`;
+      const qs = new URLSearchParams();
+      // apibay convention: q=0 combined with cat browses a category with no text query.
+      qs.set('q', query || '0');
+      if (category) qs.set('cat', category);
+
+      const url = `${PIRATE_BAY_API}/q.php?${qs.toString()}`;
       const res = await net.fetch(url, {
         headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
         signal: AbortSignal.timeout(10000),

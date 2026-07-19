@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useYtsList } from '../api/client.js';
 import { PLACEHOLDER_POSTER } from '../lib/poster.js';
@@ -29,12 +29,31 @@ const SOURCE_OPTIONS: { id: 'auto' | 'yts' | 'torrent-search' | 'cache'; label: 
   { id: 'cache', label: 'Cached' },
 ];
 
+// Minimum characters before free-text search actually fires a query.
+const SEARCH_MIN_CHARS = 3;
+const SEARCH_DEBOUNCE_MS = 300;
+
 export default function Home() {
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sortBy, setSortBy] = useState('seeds_desc');
   const [genre, setGenre] = useState<string>('');
   const [source, setSource] = useState<'auto' | 'yts' | 'torrent-search' | 'cache'>('auto');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  // Only trigger the search once the user has typed at least SEARCH_MIN_CHARS
+  // characters, debounced so fast typing doesn't fire a request per keystroke.
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length === 0) {
+      setDebouncedQuery('');
+      return;
+    }
+    if (trimmed.length < SEARCH_MIN_CHARS) return;
+
+    const timer = setTimeout(() => setDebouncedQuery(trimmed), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const apiSortBy = useMemo(() => {
     if (sortBy === 'seeds_desc' || sortBy === 'peers_desc') {
@@ -44,7 +63,7 @@ export default function Home() {
   }, [sortBy]) as ListParams['sort_by'];
 
   const params: ListParams = {
-    query_term: query || undefined,
+    query_term: debouncedQuery || undefined,
     sort_by: apiSortBy,
     genre: genre || undefined,
     limit: 50,
@@ -76,6 +95,11 @@ export default function Home() {
           onChange={(e) => setQuery(e.target.value)}
           style={{ maxWidth: 400 }}
         />
+        {query.trim().length > 0 && query.trim().length < SEARCH_MIN_CHARS && (
+          <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
+            Type at least {SEARCH_MIN_CHARS} characters to search...
+          </p>
+        )}
       </div>
 
       {/* Filters */}
