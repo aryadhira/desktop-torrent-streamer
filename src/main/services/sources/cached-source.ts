@@ -3,6 +3,7 @@
 
 import type { ITorrentSource, SourceHealth } from './torrent-source.interface.js';
 import type { ListParams, Movie, MovieDetail } from '@shared/types';
+import { buildMagnetUri } from '@shared/magnet';
 import { downloadsRepo } from '../../db/repositories/downloads.repo.js';
 import { getDb } from '../../db/database.js';
 
@@ -115,8 +116,9 @@ export class CachedSource implements ITorrentSource {
 
   private rowToMovie(row: { info_hash: string; title: string; save_path: string; status: string; total_bytes: number; downloaded_bytes: number; created_at: number; updated_at: number }): Movie {
     // Create a basic torrent file from the cached data
+    const magnet = buildMagnetUri(row.info_hash, row.title);
     const torrentFile = {
-      url: `magnet:?xt=urn:btih:${row.info_hash}`,
+      url: magnet,
       hash: row.info_hash,
       quality: '1080p',
       type: 'bluray',
@@ -125,7 +127,7 @@ export class CachedSource implements ITorrentSource {
       size_bytes: row.total_bytes,
       peers: 0,
       seeds: 0,
-      url_dl: `magnet:?xt=urn:btih:${row.info_hash}`,
+      url_dl: magnet,
     };
 
     return {

@@ -62,6 +62,8 @@ export interface ListParams {
   order_by?: 'desc' | 'asc';
   page?: number;
   limit?: number;
+  /** Force a single torrent source instead of the default priority/failover chain. */
+  source?: 'yts' | 'torrent-search' | 'cache';
 }
 
 // ── Torrent / Download State ────────────────────────────────────────

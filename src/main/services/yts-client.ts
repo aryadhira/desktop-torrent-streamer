@@ -1,5 +1,5 @@
-// YTS MX API client with in-memory LRU cache + fuzzy string matching.
-// Source: yts.mx only (per PRD).
+// YTS API client with in-memory LRU cache + fuzzy string matching.
+// Source: yts.gg (yts.mx is unreachable in many regions; yts.am redirects to yts.gg).
 //
 // NOTE: This is kept for backwards compatibility. The new architecture uses
 // TorrentSourceManager which provides automatic failover across multiple sources.
@@ -12,7 +12,7 @@ import type {
 } from '@shared/types';
 import { getSourceManager } from './torrent-source-manager.js';
 
-const BASE_URL = 'https://yts.mx/api/v2';
+const BASE_URL = 'https://yts.gg/api/v2';
 
 export class YTSClient {
   private manager = getSourceManager();

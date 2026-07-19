@@ -5,6 +5,7 @@ import Detail from './routes/Detail.js';
 import Player from './routes/Player.js';
 import Downloads from './routes/Downloads.js';
 import Settings from './routes/Settings.js';
+import BackButton from './components/BackButton.js';
 
 export default function App() {
   const location = useLocation();
@@ -29,6 +30,11 @@ export default function App() {
         </nav>
       )}
       <main className={isPlayer ? 'full-page' : 'content'}>
+        {!isPlayer && (
+          <div style={{ marginBottom: 16 }}>
+            <BackButton />
+          </div>
+        )}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/detail/:id" element={<Detail />} />

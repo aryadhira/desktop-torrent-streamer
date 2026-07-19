@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useYtsList } from '../api/client.js';
+import { PLACEHOLDER_POSTER } from '../lib/poster.js';
 import type { Movie, ListParams } from '@shared/types';
 
 const SORT_OPTIONS: { label: string; value: string }[] = [
@@ -21,13 +22,18 @@ const getMaxSeeds = (movie: Movie) =>
 const getMaxPeers = (movie: Movie) => 
   movie.torrents.length > 0 ? Math.max(...movie.torrents.map(t => t.peers)) : 0;
 
-const PLACEHOLDER_POSTER = 
-  'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMmUyZTNlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOGE4YWEwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIj5Ob3QgQXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPg==';
+const SOURCE_OPTIONS: { id: 'auto' | 'yts' | 'torrent-search' | 'cache'; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'yts', label: 'YTS' },
+  { id: 'torrent-search', label: 'Pirate Bay' },
+  { id: 'cache', label: 'Cached' },
+];
 
 export default function Home() {
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState('seeds_desc');
   const [genre, setGenre] = useState<string>('');
+  const [source, setSource] = useState<'auto' | 'yts' | 'torrent-search' | 'cache'>('auto');
 
   const apiSortBy = useMemo(() => {
     if (sortBy === 'seeds_desc' || sortBy === 'peers_desc') {
@@ -41,6 +47,7 @@ export default function Home() {
     sort_by: apiSortBy,
     genre: genre || undefined,
     limit: 50,
+    source: source === 'auto' ? undefined : source,
   };
   const { data: movies, isLoading, error } = useYtsList(params);
 
@@ -79,6 +86,20 @@ export default function Home() {
           <option value="">All Genres</option>
           {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
         </select>
+      </div>
+
+      {/* Source picker */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+        {SOURCE_OPTIONS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`btn ${source === s.id ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setSource(s.id)}
+          >
+            {s.label}
+          </button>
+        ))}
       </div>
 
       {/* Content */}

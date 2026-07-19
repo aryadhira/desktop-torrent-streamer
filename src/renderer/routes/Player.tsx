@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDownloadsStore } from '../store/index.js';
+import BackButton from '../components/BackButton.js';
 
 export default function Player() {
   const { infoHash } = useParams<{ infoHash: string }>();
@@ -25,6 +26,7 @@ export default function Player() {
 
   return (
     <div className="player-wrap">
+      <BackButton style={{ position: 'absolute', top: 16, left: 16, zIndex: 10 }} />
       <video
         ref={videoRef}
         src={streamUrl}

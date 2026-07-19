@@ -1,6 +1,8 @@
 import React from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useYtsDetail, useTorrentAdd } from '../api/client.js';
+import { PLACEHOLDER_POSTER } from '../lib/poster.js';
+import { buildMagnetUri } from '@shared/magnet';
 import type { Movie, MovieDetail } from '@shared/types';
 
 export default function Detail() {
@@ -24,7 +26,7 @@ export default function Detail() {
     const best = torrents[0];
     if (!best || !best.hash) return;
 
-    const magnet = `magnet:?xt=urn:btih:${best.hash}&dn=${encodeURIComponent(m.title)}`;
+    const magnet = buildMagnetUri(best.hash, m.title);
 
     addMut.mutate({ magnet, title: m.title }, {
       onSuccess: (res) => {
@@ -43,7 +45,12 @@ export default function Detail() {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 32, maxWidth: 1200 }}>
-      <img src={movie.large_cover_image} alt={movie.title} style={{ borderRadius: 'var(--radius)', aspectRatio: '2/3', objectFit: 'cover', background: 'var(--border)' }} />
+      <img
+        src={movie.large_cover_image || PLACEHOLDER_POSTER}
+        alt={movie.title}
+        style={{ borderRadius: 'var(--radius)', aspectRatio: '2/3', objectFit: 'cover', background: 'var(--border)' }}
+        onError={(e) => { e.currentTarget.src = PLACEHOLDER_POSTER; }}
+      />
 
       <div>
         <h1>{movie.title_long || movie.title}</h1>

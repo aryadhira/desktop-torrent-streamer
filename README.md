@@ -192,6 +192,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - [WebTorrent Hybrid](https://github.com/feross/webtorrent-hybrid) - Torrent client
 - [Electron Vite](https://github.com/Simonwep/electron-vite) - Build tool
-- [YTS.mx](https://yts.mx) - Primary movie torrent source
+- [YTS.am](https://yts.am) - Primary movie torrent source
 - [The Pirate Bay API](https://apibay.org) - Fallback torrent search source
 - [BetterSQLite3](https://github.com/JoshuaWise/better-sqlite3) - Embedded SQL database

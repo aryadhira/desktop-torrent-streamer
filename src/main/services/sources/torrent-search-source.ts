@@ -1,10 +1,18 @@
 // Public torrent search source (fallback).
 // Uses The Pirate Bay API (apibay.org) for torrent search with metadata extraction.
 
+import { net } from 'electron';
 import type { ITorrentSource, SourceHealth } from './torrent-source.interface.js';
 import type { ListParams, Movie, MovieDetail, TorrentFile } from '@shared/types';
+import { buildMagnetUri } from '@shared/magnet';
+import { lookupPoster } from '../poster-lookup.js';
 
 const PIRATE_BAY_API = 'https://apibay.org';
+const POSTER_LOOKUP_CONCURRENCY = 4;
+
+// apibay.org category ids.
+const CATEGORY_HD_MOVIES = '207';
+const CATEGORY_HD_TV = '208';
 
 interface PirateBayResult {
   id: string;
@@ -67,7 +75,7 @@ export class TorrentSearchSource implements ITorrentSource {
     const startTime = Date.now();
     try {
       const url = `${PIRATE_BAY_API}/q.php?q=${encodeURIComponent(query)}`;
-      const res = await fetch(url, {
+      const res = await net.fetch(url, {
         headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
         signal: AbortSignal.timeout(10000),
       });
@@ -81,7 +89,7 @@ export class TorrentSearchSource implements ITorrentSource {
         return [];
       }
 
-      const movies = this.convertToMovies(data);
+      const movies = await this.convertToMovies(data);
       this.recordSuccess(startTime);
       return this.sortMovies(movies, sortBy);
     } catch (err) {
@@ -93,7 +101,7 @@ export class TorrentSearchSource implements ITorrentSource {
   async healthCheck(): Promise<boolean> {
     try {
       const url = `${PIRATE_BAY_API}/q.php?q=test`;
-      const res = await fetch(url, {
+      const res = await net.fetch(url, {
         headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
         signal: AbortSignal.timeout(5000),
       });
@@ -117,14 +125,20 @@ export class TorrentSearchSource implements ITorrentSource {
   // ── Private Methods ──
 
   private async getPopularMovies(): Promise<Movie[]> {
-    // Search for popular recent movies
-    const terms = ['2024 movie', '2023 movie', 'action movie', 'popular movie'];
+    // Pull recent, category-scoped results (movies + TV) instead of stale hardcoded terms.
+    const currentYear = new Date().getFullYear();
+    const queries: { q: string; cat: string }[] = [
+      { q: String(currentYear), cat: CATEGORY_HD_MOVIES },
+      { q: String(currentYear - 1), cat: CATEGORY_HD_MOVIES },
+      { q: String(currentYear), cat: CATEGORY_HD_TV },
+      { q: 'season', cat: CATEGORY_HD_TV },
+    ];
     const allMovies: Movie[] = [];
 
-    for (const term of terms) {
+    for (const { q, cat } of queries) {
       try {
-        const url = `${PIRATE_BAY_API}/q.php?q=${encodeURIComponent(term)}`;
-        const res = await fetch(url, {
+        const url = `${PIRATE_BAY_API}/q.php?q=${encodeURIComponent(q)}&cat=${cat}`;
+        const res = await net.fetch(url, {
           headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
           signal: AbortSignal.timeout(10000),
         });
@@ -132,11 +146,11 @@ export class TorrentSearchSource implements ITorrentSource {
         if (res.ok) {
           const data = (await res.json()) as PirateBayResult[];
           if (Array.isArray(data) && data.length > 0) {
-            allMovies.push(...this.convertToMovies(data.slice(0, 25)));
+            allMovies.push(...(await this.convertToMovies(data.slice(0, 25))));
           }
         }
       } catch {
-        // Ignore individual term failures
+        // Ignore individual query failures
       }
     }
 
@@ -150,11 +164,32 @@ export class TorrentSearchSource implements ITorrentSource {
     }).slice(0, 50);
   }
 
-  private convertToMovies(results: PirateBayResult[]): Movie[] {
-    return results
+  private async convertToMovies(results: PirateBayResult[]): Promise<Movie[]> {
+    const movies = results
       .filter((r) => r.info_hash && r.name && !this.isEmptyResultSentinel(r))
       .map((r) => this.convertResultToMovie(r))
       .filter((m): m is Movie => m !== null);
+
+    await this.enrichWithPosters(movies);
+    return movies;
+  }
+
+  // Best-effort poster enrichment via iTunes Search, bounded concurrency so a
+  // slow/unresponsive lookup can't stall the whole list.
+  private async enrichWithPosters(movies: Movie[]): Promise<void> {
+    let cursor = 0;
+    const workers = Array.from({ length: POSTER_LOOKUP_CONCURRENCY }, async () => {
+      while (cursor < movies.length) {
+        const movie = movies[cursor++];
+        const poster = await lookupPoster(movie.title, movie.year || null);
+        if (poster) {
+          movie.medium_cover_image = poster;
+          movie.large_cover_image = poster;
+          movie.background_image = poster;
+        }
+      }
+    });
+    await Promise.all(workers);
   }
 
   // apibay.org returns a sentinel record instead of an empty array when a
@@ -173,8 +208,9 @@ export class TorrentSearchSource implements ITorrentSource {
     const seeds = parseInt(result.seeders, 10) || 0;
     const peers = parseInt(result.leechers, 10) || 0;
 
+    const magnet = buildMagnetUri(infoHash, result.name);
     const torrentFile: TorrentFile = {
-      url: `magnet:?xt=urn:btih:${infoHash}&dn=${encodeURIComponent(result.name)}`,
+      url: magnet,
       hash: infoHash,
       quality: meta.quality,
       type: meta.type,
@@ -183,7 +219,7 @@ export class TorrentSearchSource implements ITorrentSource {
       size_bytes: sizeBytes,
       peers,
       seeds,
-      url_dl: `magnet:?xt=urn:btih:${infoHash}&dn=${encodeURIComponent(result.name)}`,
+      url_dl: magnet,
     };
 
     // Generate a unique ID for the movie

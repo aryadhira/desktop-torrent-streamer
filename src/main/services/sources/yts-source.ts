@@ -1,10 +1,13 @@
 // YTS.mx API source implementation.
 // Wraps existing YTS client functionality with the ITorrentSource interface.
 
+import { net } from 'electron';
 import type { ITorrentSource } from './torrent-source.interface.js';
 import type { ListParams, Movie, MovieDetail, YTSListResponse, YTSDetailResponse } from '@shared/types';
 
-const BASE_URL = 'https://yts.mx/api/v2';
+// yts.am 301-redirects here; yts.gg is the current live domain (both
+// API responses and poster/cover image assets are served from it).
+const BASE_URL = 'https://yts.gg/api/v2';
 
 class LRUCache<K, V> {
   private map = new Map<K, V>();
@@ -37,7 +40,11 @@ export class YTSSource implements ITorrentSource {
   readonly priority = 0; // Primary source
   private listCache = new LRUCache<string, Movie[]>(20);
   private detailCache = new LRUCache<number | string, MovieDetail>(50);
-  private userAgent = 'TorrentStream/0.1 (+https://example.local)';
+  // A real browser UA is required: yts.am sits behind Cloudflare bot
+  // protection that blocks Node's fetch (undici) TLS fingerprint and
+  // non-browser User-Agent strings outright.
+  private userAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
   isEnabled(): boolean {
     return true; // YTS is always enabled unless explicitly disabled
@@ -94,7 +101,7 @@ export class YTSSource implements ITorrentSource {
   async healthCheck(): Promise<boolean> {
     try {
       const url = `${BASE_URL}/list_movies.json?limit=1`;
-      const res = await fetch(url, {
+      const res = await net.fetch(url, {
         headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
         signal: AbortSignal.timeout(5000),
       });
@@ -119,7 +126,7 @@ export class YTSSource implements ITorrentSource {
     let lastErr: unknown = null;
     for (let i = 0; i < attempts; i++) {
       try {
-        const res = await fetch(url, {
+        const res = await net.fetch(url, {
           headers: { 'User-Agent': this.userAgent, Accept: 'application/json' },
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

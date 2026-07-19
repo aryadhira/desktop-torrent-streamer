@@ -40,9 +40,16 @@ export class TorrentSourceManager {
   /** Execute a list operation across all sources with failover */
   async list(params: ListParams = {}): Promise<Movie[]> {
     const startTime = Date.now();
+    const candidates = params.source
+      ? this.sources.filter((s) => s.name === params.source)
+      : this.sources;
 
-    for (let i = 0; i < this.sources.length; i++) {
-      const source = this.sources[i];
+    if (params.source && candidates.length === 0) {
+      throw new Error(`[SourceManager] Unknown source '${params.source}'`);
+    }
+
+    for (let i = 0; i < candidates.length; i++) {
+      const source = candidates[i];
       if (!source.isEnabled()) continue;
 
       console.info(`[SourceManager] Trying source '${source.name}' for list (attempt ${i + 1})`);
@@ -68,7 +75,7 @@ export class TorrentSourceManager {
     }
 
     throw new Error(
-      `[SourceManager] All sources failed for list operation after ${this.sources.length} attempts`,
+      `[SourceManager] All sources failed for list operation after ${candidates.length} attempts`,
     );
   }
 
